@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+	<meta name="theme-color" content="#050b10">
+	<meta name="color-scheme" content="dark">
+	<meta name="description" content="TNT-RUSH! 七段旋律网页版：七人接力动作游戏，支持键鼠、手柄与手机触控。">
+	<meta property="og:title" content="TNT-RUSH! 七段旋律">
+	<meta property="og:description" content="七人接力动作游戏网页版">
+	<meta property="og:type" content="website">
+	<meta property="og:image" content="launch-background.png">
+	<title>TNT-Rush! - Beatlink Prototype</title>
+	<style>
+:root {
+	--ink: #eaf5f4;
+	--muted: #8fa9b1;
+	--teal: #35c5a3;
+	--teal-dark: #0f5b4d;
+	--gold: #d5c293;
+	--danger: #ff8a6b;
+	--panel: #071218;
+	--line: rgba(53, 197, 163, 0.38);
+	--touch-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+	--touch-side: calc(18px + env(safe-area-inset-right, 0px));
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	width: 100%;
+	height: 100%;
+	height: 100dvh;
+	margin: 0;
+	overflow: hidden;
+	background: #050b10;
+	color: var(--ink);
+	font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "PingFang SC", sans-serif;
+	touch-action: none;
+}
+
+body {
+	-webkit-tap-highlight-color: transparent;
+	overscroll-behavior: none;
+}
+
+button {
+	font: inherit;
+}
+
+button,
+[role="button"] {
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+#game-root,
+#canvas {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+#game-root {
+	background: #050b10;
+}
+
+#canvas {
+	display: block;
+	border: 0;
+	opacity: 0;
+	outline: none;
+	transition: opacity 420ms ease;
+}
+
+html.game-running #canvas {
+	opacity: 1;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.launch {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	background: #050b10;
+	transition: opacity 420ms ease, visibility 420ms ease;
+}
+
+.launch__image {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	filter: brightness(0.46) saturate(0.82);
+}
+
+.launch__veil {
+	position: absolute;
+	inset: 0;
+	background: rgba(2, 8, 12, 0.52);
+}
+
+.launch__panel {
+	position: absolute;
+	top: 50%;
+	right: clamp(24px, 7vw, 110px);
+	width: min(348px, calc(100vw - 48px));
+	padding: 24px;
+	transform: translateY(-50%);
+	background: rgba(4, 14, 19, 0.94);
+	border: 1px solid var(--line);
+	border-radius: 7px;
+	box-shadow: 0 18px 70px rgba(0, 0, 0, 0.45);
+}
+
+.launch__eyebrow {
+	margin: 0 0 12px;
+	color: var(--teal);
+	font-family: Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0;
+}
+
+.launch__title {
+	margin: 0;
+	color: var(--ink);
+	font-family: Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;
+	font-size: 42px;
+	font-style: normal;
+	font-weight: 700;
+	line-height: 0.88;
+	letter-spacing: 0;
+}
+
+.launch__title span {
+	display: block;
+}
+
+.launch__subtitle {
+	margin: 14px 0 22px;
+	color: var(--gold);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.5;
+}
+
+.launch__actions {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 52px;
+	gap: 9px;
+}
+
+.primary-button,
+.icon-button {
+	min-height: 50px;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	cursor: pointer;
+	transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.primary-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	padding: 0 18px;
+	background: var(--teal);
+	color: #04120e;
+	font-size: 16px;
+	font-weight: 800;
+}
+
+.primary-button:hover,
+.primary-button:focus-visible {
+	background: #65dfc1;
+	outline: none;
+}
+
+.primary-button:disabled {
+	cursor: progress;
+	opacity: 0.78;
+}
+
+.icon-button {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	background: #0b2027;
+	border-color: rgba(234, 245, 244, 0.2);
+	color: var(--ink);
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+	border-color: var(--teal);
+	color: var(--teal);
+	outline: none;
+}
+
+.icon-button svg,
+.primary-button svg {
+	width: 20px;
+	height: 20px;
+	flex: none;
+}
+
+.launch__progress {
+	display: none;
+	margin-top: 18px;
+}
+
+.launch.is-loading .launch__progress,
+.launch.is-error .launch__progress {
+	display: block;
+}
+
+.progress-track {
+	width: 100%;
+	height: 4px;
+	overflow: hidden;
+	background: #1b3038;
+	border-radius: 2px;
+}
+
+.progress-fill {
+	width: 100%;
+	height: 100%;
+	transform: scaleX(0);
+	transform-origin: left center;
+	background: var(--teal);
+	transition: transform 160ms ease;
+}
+
+.progress-meta {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 8px;
+	color: var(--muted);
+	font-family: Bahnschrift, "DIN Alternate", monospace;
+	font-size: 11px;
+}
+
+.error-message {
+	display: none;
+	margin: 0 0 16px;
+	padding: 10px 12px;
+	background: rgba(91, 32, 35, 0.72);
+	border: 1px solid rgba(255, 138, 107, 0.5);
+	border-radius: 4px;
+	color: #ffd7ce;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.launch.is-error .error-message {
+	display: block;
+}
+
+.launch.is-complete {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+}
+
+noscript {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	display: grid;
+	place-items: center;
+	padding: 24px;
+	background: #050b10;
+	color: var(--ink);
+	text-align: center;
+}
+
+.touch-controls {
+	position: fixed;
+	inset: 0;
+	z-index: 12;
+	display: none;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+html.touch-ui.in-battle .touch-controls {
+	display: block;
+}
+
+.touch-controls button {
+	pointer-events: auto;
+	border: 1px solid rgba(234, 245, 244, 0.23);
+	background: rgba(5, 16, 22, 0.82);
+	color: var(--ink);
+	box-shadow: 0 5px 18px rgba(0, 0, 0, 0.26);
+}
+
+.touch-controls button.is-pressed {
+	background: rgba(53, 197, 163, 0.84);
+	border-color: #bff8e9;
+	color: #03100c;
+	transform: scale(0.96);
+}
+
+.move-pad {
+	position: absolute;
+	left: calc(18px + env(safe-area-inset-left, 0px));
+	bottom: var(--touch-bottom);
+	width: 132px;
+	height: 132px;
+	pointer-events: auto;
+	transform: translateY(-70px);
+}
+
+.move-pad__base {
+	position: absolute;
+	inset: 0;
+	border: 1px solid rgba(234, 245, 244, 0.22);
+	border-radius: 50%;
+	background: rgba(5, 16, 22, 0.72);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.move-pad__axis {
+	position: absolute;
+	top: 50%;
+	left: 24px;
+	right: 24px;
+	height: 1px;
+	background: rgba(234, 245, 244, 0.14);
+}
+
+.move-pad__arrow {
+	position: absolute;
+	top: 50%;
+	width: 16px;
+	height: 16px;
+	transform: translateY(-50%);
+	color: rgba(234, 245, 244, 0.5);
+}
+
+.move-pad__arrow--left {
+	left: 13px;
+}
+
+.move-pad__arrow--right {
+	right: 13px;
+}
+
+.move-pad__thumb {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	display: grid;
+	place-items: center;
+	width: 58px;
+	height: 58px;
+	border: 1px solid rgba(53, 197, 163, 0.7);
+	border-radius: 50%;
+	background: rgba(9, 31, 38, 0.94);
+	color: var(--teal);
+	transform: translate(-50%, -50%);
+	transition: transform 90ms ease, background-color 90ms ease;
+}
+
+.move-pad.is-pressed .move-pad__thumb {
+	background: rgba(15, 70, 63, 0.96);
+}
+
+.touch-switches {
+	position: absolute;
+	left: calc(166px + env(safe-area-inset-left, 0px));
+	bottom: calc(var(--touch-bottom) + 150px);
+	display: flex;
+	gap: 6px;
+	pointer-events: auto;
+	transform: translateY(8px);
+}
+
+.touch-chip,
+.touch-utility {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 4px;
+	font-family: Bahnschrift, "DIN Alternate", "Microsoft YaHei UI", sans-serif;
+	font-weight: 800;
+}
+
+.touch-chip {
+	width: 38px;
+	height: 38px;
+	font-size: 16px;
+}
+
+.touch-chip:nth-child(1) {
+	border-color: rgba(236, 139, 173, 0.58);
+}
+
+.touch-chip:nth-child(2) {
+	border-color: rgba(53, 197, 163, 0.58);
+}
+
+.touch-chip:nth-child(3) {
+	border-color: rgba(221, 150, 99, 0.58);
+}
+
+.touch-utility-row {
+	position: absolute;
+	left: 50%;
+	bottom: calc(var(--touch-bottom) + 194px);
+	display: flex;
+	gap: 6px;
+	transform: translateX(-50%);
+	pointer-events: auto;
+}
+
+.touch-utility {
+	min-width: 44px;
+	height: 40px;
+	padding: 0 10px;
+	gap: 5px;
+	font-size: 12px;
+}
+
+.touch-utility svg {
+	width: 17px;
+	height: 17px;
+}
+
+.touch-utility--rush {
+	border-color: rgba(213, 194, 147, 0.68) !important;
+	color: var(--gold) !important;
+}
+
+.touch-actions {
+	position: absolute;
+	right: max(12px, env(safe-area-inset-right, 0px));
+	bottom: var(--touch-bottom);
+	width: 238px;
+	height: 178px;
+	pointer-events: none;
+}
+
+.touch-action {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 2px;
+	border-radius: 50%;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.touch-action svg {
+	width: 20px;
+	height: 20px;
+}
+
+.touch-action small {
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.touch-action--light {
+	right: 0;
+	bottom: 18px;
+	width: 74px;
+	height: 74px;
+	border-color: rgba(53, 197, 163, 0.8) !important;
+	color: var(--teal) !important;
+}
+
+.touch-action--heavy {
+	right: 85px;
+	bottom: 0;
+	width: 64px;
+	height: 64px;
+	border-color: rgba(213, 194, 147, 0.6) !important;
+	color: var(--gold) !important;
+}
+
+.touch-action--jump {
+	right: 78px;
+	bottom: 82px;
+	width: 64px;
+	height: 64px;
+}
+
+.touch-action--dodge {
+	right: 151px;
+	bottom: 44px;
+	width: 58px;
+	height: 58px;
+	border-color: rgba(143, 182, 217, 0.6) !important;
+	color: #b8ddf7 !important;
+}
+
+.touch-action--ability-1 {
+	left: 10px;
+	bottom: 24px;
+	width: 56px;
+	height: 56px;
+}
+
+.touch-action--ability-2 {
+	left: 10px;
+	bottom: 96px;
+	width: 56px;
+	height: 56px;
+}
+
+.touch-action.is-pressed,
+.touch-chip.is-pressed,
+.touch-utility.is-pressed {
+	transform: scale(0.95);
+}
+
+.rotate-gate {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	flex-direction: column;
+	gap: 16px;
+	padding: 28px;
+	background: #050b10;
+	color: var(--ink);
+	text-align: center;
+}
+
+.rotate-gate svg {
+	width: 44px;
+	height: 44px;
+	color: var(--teal);
+}
+
+.rotate-gate strong {
+	display: block;
+	font-size: 20px;
+}
+
+.rotate-gate span {
+	display: block;
+	margin-top: 8px;
+	color: var(--muted);
+	font-size: 14px;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+	html.touch-ui .rotate-gate {
+		display: flex;
+	}
+}
+
+@media (max-height: 560px) {
+	.launch__panel {
+		right: max(24px, env(safe-area-inset-right, 0px));
+		width: min(318px, calc(100vw - 40px));
+		padding: 18px;
+	}
+
+	.launch__title {
+		font-size: 34px;
+	}
+
+	.launch__subtitle {
+		margin: 10px 0 15px;
+	}
+
+	.primary-button,
+	.icon-button {
+		min-height: 46px;
+	}
+}
+
+@media (max-width: 700px) {
+	.touch-actions {
+		right: max(4px, env(safe-area-inset-right, 0px));
+		transform: scale(0.9);
+		transform-origin: right bottom;
+	}
+
+	.move-pad {
+		left: max(6px, env(safe-area-inset-left, 0px));
+		transform: translateY(-70px) scale(0.9);
+		transform-origin: left bottom;
+	}
+
+	.touch-switches {
+		left: calc(136px + env(safe-area-inset-left, 0px));
+		bottom: calc(var(--touch-bottom) + 136px);
+	}
+
+	.touch-utility-row {
+		bottom: calc(var(--touch-bottom) + 172px);
+	}
+
+	.touch-utility {
+		min-width: 41px;
+		height: 37px;
+		padding: 0 8px;
+		font-size: 11px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+	</style>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png">
+	<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+	<main id="game-root">
+		<canvas id="canvas" tabindex="0">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<div id="touch-controls" class="touch-controls" aria-label="触控操作" aria-hidden="true">
+			<div id="move-pad" class="move-pad" role="group" aria-label="移动">
+				<div class="move-pad__base"></div>
+				<div class="move-pad__axis"></div>
+				<svg class="move-pad__arrow move-pad__arrow--left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="m15 18-6-6 6-6"></path>
+				</svg>
+				<svg class="move-pad__arrow move-pad__arrow--right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="m9 18 6-6-6-6"></path>
+				</svg>
+				<div id="move-thumb" class="move-pad__thumb" aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M5 9l-3 3 3 3"></path>
+						<path d="M9 5l3-3 3 3"></path>
+						<path d="M15 19l-3 3-3-3"></path>
+						<path d="M19 9l3 3-3 3"></path>
+						<path d="M2 12h20"></path>
+						<path d="M12 2v20"></path>
+					</svg>
+				</div>
+			</div>
+
+			<div class="touch-switches" role="group" aria-label="换人">
+				<button class="touch-chip" type="button" data-touch="switch1" aria-label="切换一号位">1</button>
+				<button class="touch-chip" type="button" data-touch="switch2" aria-label="切换二号位">2</button>
+				<button class="touch-chip" type="button" data-touch="switch3" aria-label="切换三号位">3</button>
+			</div>
+
+			<div class="touch-utility-row" role="group" aria-label="战术操作">
+				<button class="touch-utility" type="button" data-touch="interact" aria-label="交互">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M18 11V6a2 2 0 0 0-4 0v5"></path>
+						<path d="M14 10V4a2 2 0 0 0-4 0v6"></path>
+						<path d="M10 10.5V6a2 2 0 0 0-4 0v6"></path>
+						<path d="m7 15-1.76-1.76a2 2 0 0 0-2.83 2.82L7.2 20.4A6 6 0 0 0 11.45 22H14a7 7 0 0 0 7-7v-2a2 2 0 0 0-4 0v1"></path>
+					</svg>
+					F
+				</button>
+				<button class="touch-utility" type="button" data-touch="assist" aria-label="援护">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+						<path d="M9 12h6"></path>
+						<path d="M12 9v6"></path>
+					</svg>
+					援护
+				</button>
+				<button class="touch-utility touch-utility--rush" type="button" data-touch="rush" aria-label="三人接力 Rush">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path>
+					</svg>
+					RUSH
+				</button>
+				<button class="touch-utility" type="button" data-touch="training" aria-label="训练面板">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 21v-7"></path>
+						<path d="M4 10V3"></path>
+						<path d="M12 21v-9"></path>
+						<path d="M12 8V3"></path>
+						<path d="M20 21v-5"></path>
+						<path d="M20 12V3"></path>
+						<path d="M1 14h6"></path>
+						<path d="M9 8h6"></path>
+						<path d="M17 16h6"></path>
+					</svg>
+					训练
+				</button>
+				<button class="touch-utility" type="button" data-touch="pause" aria-label="暂停">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<rect width="4" height="16" x="6" y="4" rx="1"></rect>
+						<rect width="4" height="16" x="14" y="4" rx="1"></rect>
+					</svg>
+				</button>
+			</div>
+
+			<div class="touch-actions" role="group" aria-label="战斗操作">
+				<button class="touch-action touch-action--ability-2" type="button" data-touch="ability2" aria-label="第二技能">
+					<small>Q</small>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+					</svg>
+				</button>
+				<button class="touch-action touch-action--ability-1" type="button" data-touch="ability1" aria-label="第一技能">
+					<small>E</small>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path>
+					</svg>
+				</button>
+				<button class="touch-action touch-action--dodge" type="button" data-touch="dodge" aria-label="闪避">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M12.8 19.6A2 2 0 1 0 14 16H2"></path>
+						<path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"></path>
+						<path d="M9.8 4.4A2 2 0 1 1 11 8H2"></path>
+					</svg>
+					<small>闪避</small>
+				</button>
+				<button class="touch-action touch-action--jump" type="button" data-touch="jump" aria-label="跳跃">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="m5 12 7-7 7 7"></path>
+						<path d="M12 19V5"></path>
+					</svg>
+					<small>跳跃</small>
+				</button>
+				<button class="touch-action touch-action--heavy" type="button" data-touch="heavy" aria-label="重击">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="m15 12-8.5 8.5a2.12 2.12 0 1 1-3-3L12 9"></path>
+						<path d="m18 15 4-4"></path>
+						<path d="m21.5 11.5-1.9-1.9A2 2 0 0 0 18.2 9H16l-4-4h2.2a2 2 0 0 1 1.4.6L18 8"></path>
+						<path d="M16 8 8 16"></path>
+					</svg>
+					<small>重击</small>
+				</button>
+				<button class="touch-action touch-action--light" type="button" data-touch="light" aria-label="轻击">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M14.5 17.5 3 6V3h3l11.5 11.5"></path>
+						<path d="m13 19 6-6"></path>
+						<path d="m16 16 4 4"></path>
+						<path d="m19 21 2-2"></path>
+					</svg>
+					<small>轻击</small>
+				</button>
+			</div>
+		</div>
+
+		<div class="rotate-gate" role="status">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+				<path d="M21 3v5h-5"></path>
+			</svg>
+			<div>
+				<strong>请横屏游玩</strong>
+				<span>横屏后可继续</span>
+			</div>
+		</div>
+
+		<div id="launch" class="launch">
+			<img class="launch__image" src="launch-background.png" alt="">
+			<div class="launch__veil"></div>
+			<section class="launch__panel" aria-labelledby="launch-title">
+				<p class="launch__eyebrow">BEATLINK // WEB EDITION</p>
+				<h1 id="launch-title" class="launch__title">
+					<span>TNT</span>
+					<span>RUSH!</span>
+				</h1>
+				<p class="launch__subtitle">七段旋律</p>
+				<p id="launch-error" class="error-message" role="alert"></p>
+				<div class="launch__actions">
+					<button id="start-button" class="primary-button" type="button">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polygon points="6 3 20 12 6 21 6 3"></polygon>
+						</svg>
+						<span>开始游戏</span>
+					</button>
+					<button id="fullscreen-button" class="icon-button" type="button" aria-label="全屏开始" title="全屏开始">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+							<path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+							<path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+							<path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+						</svg>
+					</button>
+				</div>
+				<div class="launch__progress">
+					<div class="progress-track" role="progressbar" aria-label="载入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+						<div id="progress-fill" class="progress-fill"></div>
+					</div>
+					<div class="progress-meta">
+						<span id="progress-label">载入演出</span>
+						<span id="progress-percent">0%</span>
+					</div>
+				</div>
+				<span id="launch-live" class="sr-only" aria-live="polite"></span>
+			</section>
+		</div>
+	</main>
+
+	<noscript>请启用 JavaScript 后运行 TNT-RUSH! 网页版。</noscript>
+
+	<script src="index.js"></script>
+	<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":42349080,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	'use strict';
+
+	const root = document.documentElement;
+	const canvas = document.getElementById('canvas');
+	const launch = document.getElementById('launch');
+	const startButton = document.getElementById('start-button');
+	const fullscreenButton = document.getElementById('fullscreen-button');
+	const launchLive = document.getElementById('launch-live');
+	const launchError = document.getElementById('launch-error');
+	const progress = document.querySelector('[role="progressbar"]');
+	const progressFill = document.getElementById('progress-fill');
+	const progressLabel = document.getElementById('progress-label');
+	const progressPercent = document.getElementById('progress-percent');
+	const touchControls = document.getElementById('touch-controls');
+	const movePad = document.getElementById('move-pad');
+	const moveThumb = document.getElementById('move-thumb');
+
+	const query = new URLSearchParams(window.location.search);
+	const touchOverride = query.get('touch');
+	const touchDevice = touchOverride === '1' || (
+		touchOverride !== '0' &&
+		(window.matchMedia('(pointer: coarse)').matches ||
+			/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))
+	);
+	if (touchDevice) {
+		root.classList.add('touch-ui');
+	}
+	if (!document.documentElement.requestFullscreen) {
+		fullscreenButton.hidden = true;
+	}
+
+	let started = false;
+	let failed = false;
+
+	function setProgress(value) {
+		const percent = Math.max(0, Math.min(100, Math.round(value)));
+		progressFill.style.transform = 'scaleX(' + (percent / 100) + ')';
+		progress.setAttribute('aria-valuenow', String(percent));
+		progressPercent.textContent = percent + '%';
+	}
+
+	function formatMissingFeatures(features) {
+		const labels = {
+			'webgl2': 'WebGL 2.0',
+			'wasm': 'WebAssembly',
+			'webaudio': 'Web Audio',
+			'webgl': 'WebGL',
+		};
+		return features.map((feature) => labels[String(feature).toLowerCase()] || feature).join('、');
+	}
+
+	function showError(error) {
+		console.error(error);
+		failed = true;
+		launch.classList.remove('is-loading');
+		launch.classList.add('is-error');
+		launchError.textContent = '启动失败。请确认浏览器已启用硬件加速，并使用最新版 Chrome、Edge、Safari 或 Firefox。';
+		launchLive.textContent = launchError.textContent;
+		progressLabel.textContent = '启动失败';
+		startButton.disabled = false;
+		startButton.querySelector('span').textContent = '重新载入';
+		if (error instanceof Error && error.message) {
+			console.error('Godot startup error:', error.message);
+		}
+	}
+
+	async function requestFullscreen() {
+		if (!document.documentElement.requestFullscreen) {
+			return;
+		}
+		try {
+			if (!document.fullscreenElement) {
+				await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+			}
+		} catch (error) {
+			console.warn('Fullscreen request was not accepted.', error);
+		}
+	}
+
+	async function boot(options) {
+		if (failed) {
+			window.location.reload();
+			return;
+		}
+		if (started) {
+			return;
+		}
+		started = true;
+		startButton.disabled = true;
+		startButton.querySelector('span').textContent = '正在载入';
+		launch.classList.add('is-loading');
+		launch.classList.remove('is-error');
+		progressLabel.textContent = '载入演出';
+		setProgress(0);
+		launchLive.textContent = '正在载入游戏';
+
+		if (options && options.fullscreen) {
+			await requestFullscreen();
+		}
+
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length !== 0) {
+			showError(new Error('Missing browser features: ' + formatMissingFeatures(missing)));
+			return;
+		}
+
+		try {
+			await engine.startGame({
+				onProgress(current, total) {
+					if (current > 0 && total > 0) {
+						setProgress(current / total * 100);
+					}
+				},
+			});
+			setProgress(100);
+			progressLabel.textContent = '准备完成';
+			root.classList.add('game-running');
+			launch.classList.add('is-complete');
+			window.setTimeout(() => {
+				launch.hidden = true;
+				canvas.focus();
+			}, 430);
+		} catch (error) {
+			showError(error);
+		}
+	}
+
+	startButton.addEventListener('click', () => boot({ fullscreen: false }));
+	fullscreenButton.addEventListener('click', () => boot({ fullscreen: true }));
+	canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+	function dispatchKey(type, spec) {
+		canvas.dispatchEvent(new KeyboardEvent(type, {
+			key: spec.key,
+			code: spec.code,
+			location: 0,
+			repeat: false,
+			bubbles: true,
+			cancelable: true,
+		}));
+	}
+
+	const keySpecs = {
+		jump: { code: 'Space', key: ' ' },
+		dodge: { code: 'ShiftLeft', key: 'Shift' },
+		ability1: { code: 'KeyE', key: 'e' },
+		ability2: { code: 'KeyQ', key: 'q' },
+		switch1: { code: 'Digit1', key: '1' },
+		switch2: { code: 'Digit2', key: '2' },
+		switch3: { code: 'Digit3', key: '3' },
+		assist: { code: 'KeyR', key: 'r' },
+		rush: { code: 'KeyT', key: 't' },
+		interact: { code: 'KeyF', key: 'f' },
+		pause: { code: 'Escape', key: 'Escape' },
+		training: { code: 'Tab', key: 'Tab' },
+		left: { code: 'KeyA', key: 'a' },
+		right: { code: 'KeyD', key: 'd' },
+	};
+
+	const activePointers = new Map();
+	const activeKeys = new Set();
+	const activeMouse = new Set();
+
+	function mousePoint() {
+		const rect = canvas.getBoundingClientRect();
+		return {
+			clientX: rect.left + rect.width * 0.5,
+			clientY: rect.top + rect.height * 0.58,
+		};
+	}
+
+	function dispatchMouse(type, button) {
+		const point = mousePoint();
+		const target = type === 'mousedown' ? canvas : window;
+		target.dispatchEvent(new MouseEvent(type, {
+			button,
+			buttons: type === 'mousedown' ? (button === 0 ? 1 : 2) : 0,
+			clientX: point.clientX,
+			clientY: point.clientY,
+			bubbles: true,
+			cancelable: true,
+		}));
+	}
+
+	function pressTouch(action, button) {
+		if (action === 'light' || action === 'heavy') {
+			const mouseButton = action === 'light' ? 0 : 2;
+			if (!activeMouse.has(mouseButton)) {
+				activeMouse.add(mouseButton);
+				dispatchMouse('mousedown', mouseButton);
+			}
+		} else {
+			const spec = keySpecs[action];
+			if (spec && !activeKeys.has(action)) {
+				activeKeys.add(action);
+				dispatchKey('keydown', spec);
+			}
+		}
+		button.classList.add('is-pressed');
+	}
+
+	function releaseTouch(action, button) {
+		if (action === 'light' || action === 'heavy') {
+			const mouseButton = action === 'light' ? 0 : 2;
+			if (activeMouse.has(mouseButton)) {
+				activeMouse.delete(mouseButton);
+				dispatchMouse('mouseup', mouseButton);
+			}
+		} else {
+			const spec = keySpecs[action];
+			if (spec && activeKeys.has(action)) {
+				activeKeys.delete(action);
+				dispatchKey('keyup', spec);
+			}
+		}
+		button.classList.remove('is-pressed');
+	}
+
+	function releaseAll() {
+		for (const [pointerId, state] of activePointers) {
+			releaseTouch(state.action, state.button);
+			activePointers.delete(pointerId);
+		}
+		for (const action of Array.from(activeKeys)) {
+			const spec = keySpecs[action];
+			if (spec) {
+				dispatchKey('keyup', spec);
+			}
+			activeKeys.delete(action);
+		}
+		for (const button of Array.from(activeMouse)) {
+			dispatchMouse('mouseup', button);
+			activeMouse.delete(button);
+		}
+		movePad.classList.remove('is-pressed');
+		moveThumb.style.transform = 'translate(-50%, -50%)';
+	}
+
+	for (const button of document.querySelectorAll('[data-touch]')) {
+		button.addEventListener('pointerdown', (event) => {
+			if (!root.classList.contains('in-battle')) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+			const action = button.dataset.touch;
+			activePointers.set(event.pointerId, { action, button });
+			button.setPointerCapture(event.pointerId);
+			pressTouch(action, button);
+		});
+		const end = (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			const state = activePointers.get(event.pointerId);
+			if (!state) {
+				return;
+			}
+			releaseTouch(state.action, state.button);
+			activePointers.delete(event.pointerId);
+		};
+		button.addEventListener('pointerup', end);
+		button.addEventListener('pointercancel', end);
+		button.addEventListener('lostpointercapture', end);
+		button.addEventListener('contextmenu', (event) => event.preventDefault());
+	}
+
+	let movePointerId = null;
+	let moveOriginX = 0;
+	let moveDirection = 0;
+	const moveDeadzone = 12;
+	const moveLimit = 38;
+
+	function setMoveDirection(direction) {
+		if (direction === moveDirection) {
+			return;
+		}
+		if (moveDirection !== 0) {
+			const oldAction = moveDirection < 0 ? 'left' : 'right';
+			activeKeys.delete(oldAction);
+			dispatchKey('keyup', keySpecs[oldAction]);
+		}
+		moveDirection = direction;
+		if (moveDirection !== 0) {
+			const action = moveDirection < 0 ? 'left' : 'right';
+			activeKeys.add(action);
+			dispatchKey('keydown', keySpecs[action]);
+		}
+	}
+
+	function updateMove(clientX) {
+		const dx = Math.max(-moveLimit, Math.min(moveLimit, clientX - moveOriginX));
+		const deadzoneOffset = dx < 0 ? -moveDeadzone : moveDeadzone;
+		const visualX = Math.abs(dx) <= moveDeadzone ? 0 : dx - deadzoneOffset;
+		moveThumb.style.transform = 'translate(calc(-50% + ' + visualX + 'px), -50%)';
+		setMoveDirection(Math.abs(dx) < moveDeadzone ? 0 : (dx < 0 ? -1 : 1));
+	}
+
+	movePad.addEventListener('pointerdown', (event) => {
+		if (!root.classList.contains('in-battle') || movePointerId !== null) {
+			return;
+		}
+		event.preventDefault();
+		movePointerId = event.pointerId;
+		moveOriginX = event.clientX;
+		movePad.setPointerCapture(event.pointerId);
+		movePad.classList.add('is-pressed');
+		updateMove(event.clientX);
+	});
+
+	movePad.addEventListener('pointermove', (event) => {
+		if (event.pointerId !== movePointerId) {
+			return;
+		}
+		event.preventDefault();
+		updateMove(event.clientX);
+	});
+
+	function endMove(event) {
+		if (event.pointerId !== movePointerId) {
+			return;
+		}
+		event.preventDefault();
+		setMoveDirection(0);
+		movePointerId = null;
+		movePad.classList.remove('is-pressed');
+		moveThumb.style.transform = 'translate(-50%, -50%)';
+	}
+
+	movePad.addEventListener('pointerup', endMove);
+	movePad.addEventListener('pointercancel', endMove);
+	movePad.addEventListener('lostpointercapture', endMove);
+
+	new MutationObserver(() => {
+		const active = root.classList.contains('in-battle');
+		touchControls.setAttribute('aria-hidden', active ? 'false' : 'true');
+		if (!active) {
+			releaseAll();
+		}
+	}).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+	window.addEventListener('blur', releaseAll);
+	document.addEventListener('visibilitychange', () => {
+		if (document.hidden) {
+			releaseAll();
+		}
+	});
+}());
+	</script>
+</body>
+</html>
+
